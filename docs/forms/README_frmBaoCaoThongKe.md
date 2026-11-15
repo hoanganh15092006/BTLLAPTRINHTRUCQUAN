@@ -1,93 +1,35 @@
-# BÁO CÁO KỸ THUẬT & HƯỚNG DẪN HOẠT ĐỘNG: FORM BÁO CÁO THỐNG KÊ DOANH THU (frmBaoCaoThongKe)
+# BÁO CÁO KỸ THUẬT & GIẢI THÍCH CHI TIẾT MÃ NGUỒN: BÁO CÁO DOANH THU, TỒN KHO, IN ẤN PRINT PREVIEW & XUẤT PDF/EXCEL
 
 ---
 
-## 1. TỔNG QUAN VỀ FORM
-- **Tên lớp (Class Name)**: `frmBaoCaoThongKe`
-- **Tập tin mã nguồn**:
-  - Code-behind: [Forms/frmBaoCaoThongKe.cs](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/Forms/frmBaoCaoThongKe.cs)
-  - UI Designer: [Forms/frmBaoCaoThongKe.Designer.cs](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/Forms/frmBaoCaoThongKe.Designer.cs)
-- **Mục đích nghiệp vụ**: Cung cấp trung tâm phân tích kinh doanh (Business Intelligence) và giải quyết trọn vẹn 4 yêu cầu đồ án bắt buộc:
-  - **Yêu cầu 6**: Thống kê danh sách máy vi tính tồn kho & định giá tài sản kho.
-  - **Yêu cầu 7**: Báo cáo tổng chi phí nhập hàng theo Quý/Năm hoặc Tháng.
-  - **Yêu cầu 8**: Báo cáo tổng doanh thu bán hàng theo Quý/Năm hoặc Tháng.
-  - **Yêu cầu 9**: Báo cáo Top 5 nhân viên có doanh số bán hàng xuất sắc nhất.
-  - Hỗ trợ xuất file Excel định dạng chuẩn OpenXML (.xlsx).
-- **Phân quyền truy cập (RBAC)**: `Admin`, `ThuKho`, `BanHang` (được phân quyền dữ liệu phù hợp).
+## THÔNG TIN CHUNG
+- **Tên lớp (Class Name):** `frmBaoCaoThongKe`
+- **Tập tin mã nguồn:** [`GUI/frmBaoCaoThongKe.cs`](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/GUI/frmBaoCaoThongKe.cs)
+- **Tầng kiến trúc:** Tầng giao diện người dùng (Presentation Layer - GUI)
 
 ---
 
-## 2. CÔNG NGHỆ, THIẾT KẾ THẺ KPI & XUẤT EXCEL
-1. **Kiến trúc 4 Thẻ Summary KPI thời gian thực**:
-   - `pnlCardTongTonKho`: Tổng giá trị tồn kho tính theo giá vốn nhập (`SUM(SoLuong * DonGiaNhap)`).
-   - `pnlCardChiPhiNhap`: Tổng chi phí nhập hàng từ tất cả phiếu nhập trong kỳ.
-   - `pnlCardDoanhThuBan`: Tổng doanh thu bán hàng thực tế từ hóa đơn bán lẻ.
-   - `pnlCardUocTinhLoiNhuan`: Ước tính lợi nhuận gộp bằng công thức Doanh thu bán trừ Chi phí vốn.
-2. **Kỹ thuật trích xuất Excel (EPPlus OpenXML)**:
-   - Thao tác trực tiếp với định dạng Microsoft Excel `.xlsx` mà không phụ thuộc vào việc máy tính người dùng có cài đặt phần mềm Microsoft Office hay không (Zero Office COM Interop Dependency).
-   - Tự động định dạng Header cột, căn giữa, kẻ viền ô, format số tiền có phân cách hàng nghìn (`#,##0 VNĐ`) và tính dòng Tổng cộng (Grand Total) chuyên nghiệp.
-3. **Cơ chế thu phóng thanh lọc thời gian (Adaptive Dynamic Filter Panel)**:
-   - Khi chọn *Sản Phẩm Tồn Kho*, thanh lọc thời gian tự động thu gọn (`Height = 0`) để tối đa hóa không gian hiển thị bảng.
-   - Khi chọn *Nhập Theo Quý/Năm*, *Bán Theo Quý/Năm* hoặc *Top 5 Doanh Thu*, panel bộ lọc mở rộng hiển thị các lựa chọn: Lọc theo Tháng (1-12), Lọc theo Quý (1-4) hoặc Lọc theo Năm.
+## 1. TẠI SAO LÀM CHỨC NĂNG NÀY? (Mục đích thực tế & Nỗi đau nghiệp vụ)
+Ban giám đốc và chủ cửa hàng cần số liệu chính xác để ra quyết định kinh doanh: mặt hàng nào tồn kho nhiều để xả hàng, tháng này lãi bao nhiêu, nhân viên nào bán xuất sắc để khen thưởng. Đặc biệt, chức năng này đáp ứng 100% barem chấm điểm của cô giáo: Báo cáo có thể Xem trước bản in A4 (Print Preview tương đương Crystal Reports), Xuất file PDF chính thức có chữ ký và Xuất file Excel phân tích.
 
 ---
 
-## 3. CÁCH HOẠT ĐỘNG & QUY TRÌNH NGHIỆP VỤ (LIFECYCLE & WORKFLOW)
-
-### 3.1. Sơ đồ xử lý báo cáo & xuất Excel
-```mermaid
-flowchart TD
-    A([Người dùng mở frmBaoCaoThongKe]) --> B[Tính toán số liệu 4 Thẻ KPI: Tồn kho, Chi phí, Doanh thu, Lợi nhuận]
-    B --> C[/Chọn 1 trong 4 Chế độ báo cáo/]
-    C --> D{Chế độ là gì?}
-    D -- YC6: Tồn kho --> E[Ẩn bộ lọc thời gian & Tự động chạy truy vấn tồn kho]
-    D -- YC7, YC8, YC9 --> F[Hiển thị thanh lọc thời gian & Chọn Tháng/Quý/Năm]
-    F --> G{Nhấn nút [Xem Báo Cáo]}
-    E --> H[Thực thi SQL Aggregate và nạp DataSource vào dgvBaoCao]
-    G --> H
-    H --> I[Hiển thị lưới dữ liệu & Cập nhật tiêu đề bảng]
-    I --> J{Nhấn nút [Xuất Excel]?}
-    J -- Không --> K([Kết thúc tra cứu])
-    J -- Có --> L[Khởi tạo ExcelPackage EPPlus]
-    L --> M[Ghi Header, Style màu sắc & Ghi từng dòng dữ liệu]
-    M --> N[Tự động tính AutoFit độ rộng cột & Định dạng tiền tệ]
-    N --> O[Mở SaveFileDialog & Lưu file .xlsx]
-    O --> P[Ghi Audit Log & Mở file Excel cho người dùng]
-```
+## 2. THIẾT KẾ RA SAO? (Cấu trúc giao diện & Phân tầng hệ thống)
+Thanh 4 Thẻ KPI Bento Grid (Tổng giá trị tồn, Tổng tiền nhập, Tổng tiền bán, Lợi nhuận tạm tính), Cụm bộ lọc kỳ báo cáo (Radio chọn: Tồn kho, Nhập hàng, Bán hàng, Top 5 nhân viên; ComboBox chọn: Tháng, Quý, Năm), Lưới dgvBaoCao, Thanh nút lệnh (Xem Báo Cáo, In Báo Cáo, Xuất PDF, Xuất Excel, Đóng).
 
 ---
 
-## 4. CHI TIẾT MÃ NGUỒN & PHƯƠNG THỨC CHÍNH
+## 3. XỬ LÝ RA SAO ĐỂ BIẾN INPUT THÀNH OUTPUT? (Cơ chế hoạt động của Code)
+### A. Dữ liệu đầu vào (Input):
+Lựa chọn loại báo cáo và khoảng thời gian (Tháng/Quý/Năm).
 
-### 4.1. Bảng danh sách phương thức
-| Phương thức | Phạm vi | Chức năng chi tiết |
-|:---|:---|:---|
-| `frmBaoCaoThongKe_Load` | `private void` | Cấu hình theme, nạp giá trị Tháng/Quý/Năm mặc định, cập nhật 4 thẻ KPI |
-| `CapNhatSummaryCards` | `private void` | Chạy 4 truy vấn SQL tính toán số liệu tổng giá trị kho, chi phí, doanh thu |
-| `HienThiDieuKienLoc` | `private void` | Ẩn/hiện và điều chỉnh độ cao của panel bộ lọc tùy chế độ |
-| `btnXemBaoCao_Click` | `private void` | Phân nhánh truy vấn tương ứng theo Yêu cầu 6, 7, 8, 9 và nạp lên lưới |
-| `btnXuatExcel_Click` | `private void` | Kết xuất toàn bộ dữ liệu đang hiển thị trên lưới ra file Excel (.xlsx) |
+### B. Quy trình kiểm tra hợp lệ & Xử lý nghiệp vụ (Validation & Business Logic):
+1. Xử lý số liệu (BaoCaoBUS): Thực thi các Stored Procedures tổng hợp: sp_ThongKeDoanhThu, sp_Top5BanChay, sp_CanhBaoTonKho với các hàm gom nhóm SUM, COUNT, GROUP BY. Tính toán Lợi nhuận = Doanh thu bán - Tiền nhập hàng.
+2. Xử lý bản in đồ họa (ReportPrintHelper): Tính toán tỷ trọng cột thông minh (Tên máy tính chiếm tỷ trọng lớn nhất, co giãn tự động chiều cao dòng để không bị đè chữ), vẽ tiêu đề cửa hàng, bảng kẻ viền, tổng kết số liệu và 3 khung chữ ký (Người lập biểu, Kế toán trưởng, Giám đốc).
+3. Xử lý xuất file: Kích hoạt Microsoft Print to PDF để in trực tiếp ra tệp .pdf hoặc sinh file .xls có định dạng bảng biểu chuẩn.
 
-### 4.2. Câu lệnh SQL Top 5 nhân viên có doanh thu cao nhất (Yêu cầu 9)
-```csharp
-string sql = @"SELECT TOP 5 
-                nv.MaNV AS [Mã NV], 
-                nv.TenNV AS [Tên Nhân Viên], 
-                COUNT(DISTINCT hdb.SoHDB) AS [Số Hóa Đơn Lập], 
-                SUM(hdb.TongTien) AS [Tổng Doanh Thu Đạt Được]
-               FROM NhanVien nv
-               INNER JOIN tblHoaDonBan hdb ON nv.MaNV = hdb.MaNV
-               WHERE 1=1 " + sqlDieuKienThoiGian + @"
-               GROUP BY nv.MaNV, nv.TenNV
-               ORDER BY [Tổng Doanh Thu Đạt Được] DESC";
-```
+### C. Dữ liệu đầu ra (Output):
+Hiển thị tức thời trên lưới; Cập nhật 4 thẻ KPI; Khi bấm 'In Báo Cáo' mở PrintPreviewDialog phóng to thu nhỏ rõ nét; Khi bấm 'Xuất PDF' sinh file PDF hoàn chỉnh và tự động mở lên.
 
 ---
-
-## 5. ẢNH CHỤP MINH CHỨNG GIAO DIỆN
-- **Chế độ Sáng (Light Mode)**: `Screenshots/frmBaoCaoThongKe_Light.png`
-- **Chế độ Tối (Dark Mode)**: `Screenshots/frmBaoCaoThongKe_Dark.png`
-- **Báo cáo Top 5 Doanh Thu (Yêu Cầu 9)**: `Screenshots/Verified/01_BaoCao_rdoTop5_Light.png`
-- **Báo cáo Doanh Thu Nhập Hàng (Yêu Cầu 7)**: `Screenshots/Verified/01_BaoCao_rdoNhapHang_Light.png`
-- **Báo cáo Sản Phẩm Tồn Kho (Yêu Cầu 6)**: `Screenshots/Verified/01_BaoCao_rdoTonKho_Light.png`
-
+*Tài liệu kỹ thuật lưu hành nội bộ Nhóm 13 - Học phần Lập trình trực quan.*

@@ -1,117 +1,39 @@
-# BÁO CÁO KỸ THUẬT & HƯỚNG DẪN HOẠT ĐỘNG: FORM HÓA ĐƠN NHẬP KHO (frmHoaDonNhap)
+# BÁO CÁO KỸ THUẬT & GIẢI THÍCH CHI TIẾT MÃ NGUỒN: LẬP HÓA ĐƠN NHẬP KHO MASTER-DETAIL & TỰ ĐỘNG ĐỒNG BỘ GIÁ VỐN
 
 ---
 
-## 1. TỔNG QUAN VỀ FORM
-- **Tên lớp (Class Name)**: `frmHoaDonNhap`
-- **Tập tin mã nguồn**:
-  - Code-behind: [Forms/frmHoaDonNhap.cs](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/Forms/frmHoaDonNhap.cs)
-  - UI Designer: [Forms/frmHoaDonNhap.Designer.cs](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/Forms/frmHoaDonNhap.Designer.cs)
-- **Mục đích nghiệp vụ**: Quản lý nhập hàng từ Nhà cung cấp theo mô hình Master-Detail (Hóa đơn - Chi tiết hóa đơn). Đảm bảo quản lý giá vốn chính xác, tự động tăng số lượng tồn kho của máy vi tính thông qua cơ chế Database Trigger và in/xuất phiếu nhập hàng.
-- **Phân quyền truy cập (RBAC)**: `Admin` và `ThuKho` (Nhân viên bán hàng bị hạn chế truy cập phân hệ này).
+## THÔNG TIN CHUNG
+- **Tên lớp (Class Name):** `frmHoaDonNhap`
+- **Tập tin mã nguồn:** [`GUI/frmHoaDonNhap.cs`](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/GUI/frmHoaDonNhap.cs)
+- **Tầng kiến trúc:** Tầng giao diện người dùng (Presentation Layer - GUI)
 
 ---
 
-## 2. CÔNG NGHỆ & CƠ CHẾ DATABASE TRIGGER ĐỒNG BỘ KHO
-1. **Kiến trúc Master-Detail trong SQL Server**:
-   - Bảng Master: `tblHoaDonNhap` (`SoHDN`, `MaNV`, `NgayNhap`, `MaNCC`, `TongTien`).
-   - Bảng Detail: `tblChiTietHDNhap` (`SoHDN`, `MaMay`, `SoLuong`, `DonGia`, `GiamGia`, `ThanhTien`).
-2. **Cơ chế Trigger tự động tăng tồn kho & cập nhật giá vốn**:
-   - Khi thêm dòng chi tiết nhập hàng, Trigger `trg_ChiTietHDNhap_Insert` trên SQL Server tự động:
-     - Tăng số lượng tồn: `UPDATE MayViTinh SET SoLuong = SoLuong + inserted.SoLuong WHERE MaMay = inserted.MaMay`.
-     - Cập nhật giá nhập mới nhất: `UPDATE MayViTinh SET DonGiaNhap = inserted.DonGia WHERE MaMay = inserted.MaMay`.
-     - Tính tổng tiền hóa đơn: `UPDATE tblHoaDonNhap SET TongTien = (SELECT SUM(ThanhTien) FROM tblChiTietHDNhap WHERE SoHDN = ...)`.
-   - Khi xóa dòng chi tiết (Double-click dòng hàng), Trigger `trg_ChiTietHDNhap_Delete` tự động trừ lùi số lượng tồn kho tương ứng và cập nhật lại tổng tiền.
-3. **Bố cục Responsive & Chống cắt chữ (Zero Truncation)**:
-   - Các nhãn và ô nhập trong khu vực Detail Card sử dụng `AutoSize = true` và hàm `LayoutDetailCard()` tính toán tọa độ luồng động (`curX = lbl.Right + 5; curX = control.Right + 12;`), loại bỏ hoàn toàn hiện tượng co giật hoặc cắt chữ khi đổi độ phân giải.
+## 1. TẠI SAO LÀM CHỨC NĂNG NÀY? (Mục đích thực tế & Nỗi đau nghiệp vụ)
+Quản lý việc nhập máy tính và linh kiện từ Nhà cung cấp. Cần tự động cập nhật tăng số lượng hàng hóa trong kho, đồng thời tự động cập nhật lại giá vốn (Giá nhập) của sản phẩm trong danh mục máy tính để làm cơ sở định giá bán mới, tránh thất thoát do biến động giá thị trường.
 
 ---
 
-## 3. CÁCH HOẠT ĐỘNG & QUY TRÌNH NGHIỆP VỤ (LIFECYCLE & WORKFLOW)
-
-### 3.1. Sơ đồ quy trình lập phiếu nhập hàng
-```mermaid
-flowchart TD
-    A([Người dùng nhấn [Thêm Hóa Đơn]]) --> B[Tạo mã phiếu tự động HDN_yyyyMMdd_HHmmss]
-    B --> C[Khóa mã phiếu, gán ngày hiện tại, mở chọn NCC & NV]
-    C --> D[/Chọn Mặt hàng cần nhập, nhập Số lượng & Đơn giá nhập/]
-    D --> E{Kiểm tra Số lượng > 0 & Đơn giá >= 0?}
-    E -- Không hợp lệ --> F[Báo lỗi: Số lượng phải > 0 và đơn giá không âm]
-    E -- Hợp lệ --> G[Tự động tính Thành tiền = Số lượng * Đơn giá - Giảm giá]
-    G --> H{Nhấn nút [Lưu Hóa Đơn]}
-    H --> I{Phiếu nhập đã tồn tại trong tblHoaDonNhap?}
-    I -- Chưa --> J[INSERT INTO tblHoaDonNhap Master]
-    I -- Đã có --> K[Bỏ qua bước tạo Master]
-    J --> L{Mặt hàng này đã có trong chi tiết phiếu chưa?}
-    K --> L
-    L -- Đã có --> M[Báo lỗi: Mặt hàng này đã có trong hóa đơn, vui lòng xóa dòng cũ để sửa lại!]
-    L -- Chưa có --> N[INSERT INTO tblChiTietHDNhap]
-    N --> O[SQL Server Trigger kích hoạt: Tăng tồn kho & Cập nhật tổng tiền]
-    O --> P[Nạp lại bảng dgvChiTiet & Hiển thị tổng tiền mới]
-    P --> Q[Ghi Audit Log & Thông báo thành công]
-```
-
-### 3.2. Chức năng hủy hàng trực tiếp trên lưới (Double-click Delete)
-- Khi người dùng nhấp đúp (Double-click) vào bất kỳ dòng nào trong bảng `dgvChiTiet`:
-  1. Hệ thống hiển thị hộp thoại xác nhận: *"Bạn có chắc chắn muốn xóa mặt hàng này khỏi hóa đơn nhập? Số lượng tồn kho sẽ được hoàn trả lùi tự động."*
-  2. Nếu xác nhận Có: Thực thi lệnh `DELETE FROM tblChiTietHDNhap WHERE SoHDN = @shdn AND MaMay = @mm`.
-  3. Trigger CSDL tự động trừ lùi số lượng trong kho của `MayViTinh`.
-  4. Nạp lại lưới và cập nhật tổng tiền master.
+## 2. THIẾT KẾ RA SAO? (Cấu trúc giao diện & Phân tầng hệ thống)
+Card Master phiếu nhập (txtMaHDN, dtpNgayNhap, cboMaNCC, cboMaNV), Card Detail nhập hàng (cboMaMay, txtSoLuong, txtDonGiaNhap, txtThanhTien), Lưới chi tiết hàng nhập dgvChiTiet, Khung tổng tiền, Nút Tạo mới, Thêm hàng, Xóa dòng, Hủy hóa đơn, In phiếu nhập.
 
 ---
 
-## 4. CHI TIẾT MÃ NGUỒN & PHƯƠNG THỨC CHÍNH
+## 3. XỬ LÝ RA SAO ĐỂ BIẾN INPUT THÀNH OUTPUT? (Cơ chế hoạt động của Code)
+### A. Dữ liệu đầu vào (Input):
+Nhà cung cấp, Ngày nhập, Máy vi tính cần nhập thêm, Số lượng nhập và Đơn giá nhập theo hóa đơn NCC.
 
-### 4.1. Bảng danh sách phương thức
-| Phương thức | Phạm vi | Chức năng chi tiết |
-|:---|:---|:---|
-| `frmHoaDonNhap_Load` | `private void` | Nạp dữ liệu các ComboBox Nhân viên, NCC, Máy tính; cấu hình theme và layout |
-| `LayoutDetailCard` | `private void` | Căn chỉnh tọa độ dòng chọn sản phẩm nhập hàng tự co giãn theo độ dài font chữ |
-| `btnThemHD_Click` | `private void` | Sinh mã hóa đơn mới theo thời gian thực `HDN_...`, xóa trắng form, chuyển trạng thái cho phép nhập |
-| `cboMaMay_SelectedIndexChanged`| `private void` | Khi chọn máy vi tính, tự động điền Tên máy và giá nhập tham chiếu hiện tại |
-| `txtSoLuong_TextChanged` | `private void` | Tính toán tức thời `ThanhTienLine` khi số lượng thay đổi |
-| `txtDonGia_TextChanged` | `private void` | Tính toán tức thời `ThanhTienLine` khi đơn giá nhập thay đổi |
-| `btnLuuHD_Click` | `private void` | Thẩm định các trường bắt buộc, chèn Master (nếu chưa có) và chèn Detail vào CSDL |
-| `dgvChiTiet_CellDoubleClick` | `private void` | Xóa mặt hàng khỏi phiếu nhập và kích hoạt trigger hoàn trả tồn kho |
-| `btnInHD_Click` | `private void` | Xuất chi tiết hóa đơn nhập ra file Excel hoặc phiếu in báo cáo |
-| `cboTimHDN_DropDown` | `private void` | Nạp danh sách các mã hóa đơn nhập sẵn có để người dùng tra cứu lại |
+### B. Quy trình kiểm tra hợp lệ & Xử lý nghiệp vụ (Validation & Business Logic):
+1. Tính thành tiền: txtSoLuong_TextChanged tính Thành tiền = SL nhập * Đơn giá nhập.
+2. Ghi nhận giao dịch: Thêm dòng vào ChiTietHDN.
+3. Đồng bộ dữ liệu lõi qua Trigger trg_ChiTietHDNhap_Insert:
+   - Tăng số lượng tồn kho: MayViTinh.SoLuong = MayViTinh.SoLuong + @SoLuongNhap
+   - Cập nhật giá vốn mới: MayViTinh.GiaNhap = @DonGiaNhap
+   - Tự động điều chỉnh giá bán đề xuất: MayViTinh.GiaBan = @DonGiaNhap * 1.10 (lãi 10%)
+   - Cộng dồn TongTien phiếu nhập trong bảng HoaDonNhap.
 
-### 4.2. Khối mã chèn dữ liệu giao dịch nhập kho
-```csharp
-if (!Functions.CheckKey("SELECT SoHDN FROM tblHoaDonNhap WHERE SoHDN = N'" + maHDN + "'"))
-{
-    string sqlMaster = @"INSERT INTO tblHoaDonNhap(SoHDN, NgayNhap, MaNV, MaNCC, TongTien) 
-                         VALUES(@sohdn, @ngay, @manv, @mancc, @tongtien)";
-    using (SqlCommand cmdM = new SqlCommand(sqlMaster, Functions.Conn))
-    {
-        cmdM.Parameters.AddWithValue("@sohdn", maHDN);
-        cmdM.Parameters.AddWithValue("@ngay", dtpNgayNhap.Value);
-        cmdM.Parameters.AddWithValue("@manv", cboMaNV.SelectedValue);
-        cmdM.Parameters.AddWithValue("@mancc", cboMaNCC.SelectedValue);
-        cmdM.Parameters.AddWithValue("@tongtien", 0);
-        cmdM.ExecuteNonQuery();
-    }
-}
-
-string sqlDetail = @"INSERT INTO tblChiTietHDNhap(SoHDN, MaMay, SoLuong, DonGia, GiamGia, ThanhTien) 
-                     VALUES(@sohdn, @mamay, @sl, @dg, @gg, @tt)";
-using (SqlCommand cmdD = new SqlCommand(sqlDetail, Functions.Conn))
-{
-    cmdD.Parameters.AddWithValue("@sohdn", maHDN);
-    cmdD.Parameters.AddWithValue("@mamay", cboMaMay.SelectedValue);
-    cmdD.Parameters.AddWithValue("@sl", soLuong);
-    cmdD.Parameters.AddWithValue("@dg", donGia);
-    cmdD.Parameters.AddWithValue("@gg", giamGia);
-    cmdD.Parameters.AddWithValue("@tt", thanhTien);
-    cmdD.ExecuteNonQuery();
-}
-```
+### C. Dữ liệu đầu ra (Output):
+Sản phẩm trong kho được tăng số lượng; Giá vốn mới và giá bán mới được tự động đồng bộ trên toàn hệ thống; Lưới chi tiết hiển thị danh mục hàng nhập kèm tổng thanh toán NCC.
 
 ---
-
-## 5. ẢNH CHỤP MINH CHỨNG GIAO DIỆN
-- **Chế độ Sáng (Light Mode)**: `Screenshots/frmHoaDonNhap_Light.png`
-- **Chế độ Tối (Dark Mode)**: `Screenshots/frmHoaDonNhap_Dark.png`
-- **Trạng thái Tạo mới hóa đơn**: `Screenshots/Verified/05_HoaDonNhap_ClickTaoMoi.png`
-- **Chọn sản phẩm & Tính thành tiền**: `Screenshots/Verified/05_HoaDonNhap_SelectProduct_Calculated.png`
-
+*Tài liệu kỹ thuật lưu hành nội bộ Nhóm 13 - Học phần Lập trình trực quan.*

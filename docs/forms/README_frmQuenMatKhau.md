@@ -1,91 +1,35 @@
-# BÁO CÁO KỸ THUẬT & HƯỚNG DẪN HOẠT ĐỘNG: FORM QUÊN MẬT KHẨU (frmQuenMatKhau)
+# BÁO CÁO KỸ THUẬT & GIẢI THÍCH CHI TIẾT MÃ NGUỒN: KHÔI PHỤC MẬT KHẨU TỰ ĐỘNG QUA XÁC THỰC ĐA LỚP
 
 ---
 
-## 1. TỔNG QUAN VỀ FORM
-- **Tên lớp (Class Name)**: `frmQuenMatKhau`
-- **Tập tin mã nguồn**:
-  - Code-behind: [Forms/frmQuenMatKhau.cs](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/Forms/frmQuenMatKhau.cs)
-  - UI Designer: [Forms/frmQuenMatKhau.Designer.cs](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/Forms/frmQuenMatKhau.Designer.cs)
-- **Mục đích nghiệp vụ**: Cung cấp cơ chế tự phục hồi tài khoản an toàn cho nhân viên khi quên mật khẩu thông qua việc đối soát Số điện thoại đã đăng ký trong hồ sơ nhân viên.
-- **Phân quyền truy cập (RBAC)**: Công khai từ màn hình đăng nhập.
+## THÔNG TIN CHUNG
+- **Tên lớp (Class Name):** `frmQuenMatKhau`
+- **Tập tin mã nguồn:** [`GUI/frmQuenMatKhau.cs`](file:///d:/HOCTRENLOP/LAPTRINHTRUCQUAN/BTLLAPTRINHTRUCQUAN/GUI/frmQuenMatKhau.cs)
+- **Tầng kiến trúc:** Tầng giao diện người dùng (Presentation Layer - GUI)
 
 ---
 
-## 2. CÔNG NGHỆ & THƯ VIỆN SỬ DỤNG
-1. **Kiến trúc giao diện & Trải nghiệm (UI/UX)**:
-   - Windows Forms (.NET Framework 4.7.2).
-   - Form dạng Modal Dialog gọn gàng, tự động định tâm giữa màn hình (`StartPosition = FormStartPosition.CenterParent`).
-2. **Cơ sở dữ liệu & Truy vấn**:
-   - Truy vấn kết hợp `tblTaiKhoan` với `NhanVien` bằng phép nối ngoài `LEFT JOIN`:
-     ```sql
-     SELECT tk.TenDangNhap, tk.MaNV, nv.DienThoai
-     FROM tblTaiKhoan tk
-     LEFT JOIN NhanVien nv ON tk.MaNV = nv.MaNV
-     WHERE tk.TenDangNhap = @u
-     ```
-3. **Bảo mật & Thuật toán xác minh**:
-   - Đối chiếu số điện thoại nhập vào với số điện thoại thực tế trong hồ sơ nhân viên.
-   - Khi khớp điều kiện xác minh, sinh Salt mới và mã hóa mật khẩu mới trước khi cập nhật (`UPDATE tblTaiKhoan SET MatKhauHash = @h, Salt = @s WHERE TenDangNhap = @u`).
-   - Ghi vết hành động khôi phục vào nhật ký hoạt động hệ thống `tblNhatKyHoatDong`.
+## 1. TẠI SAO LÀM CHỨC NĂNG NÀY? (Mục đích thực tế & Nỗi đau nghiệp vụ)
+Xử lý tình huống nhân viên quên mật khẩu một cách tự động, nhanh chóng mà không làm gián đoạn ca bán hàng, đồng thời vẫn đảm bảo người yêu cầu khôi phục chính là chủ nhân thực sự của tài khoản.
 
 ---
 
-## 3. CÁCH HOẠT ĐỘNG & QUY TRÌNH NGHIỆP VỤ (LIFECYCLE & WORKFLOW)
-
-### 3.1. Sơ đồ luồng hoạt động
-```mermaid
-flowchart TD
-    A([Người dùng nhấn Quên mật khẩu?]) --> B[Hiển thị frmQuenMatKhau]
-    B --> C[/Nhập Tên đăng nhập & Số điện thoại xác minh/]
-    C --> D[/Nhập Mật khẩu mới & Xác nhận mật khẩu/]
-    D --> E{Nhấn nút Đặt Lại Mật Khẩu}
-    E --> F{Kiểm tra trống & Mật khẩu >= 6 ký tự?}
-    F -- Không hợp lệ --> G[Hiển thị lỗi tương ứng trên lblThongBao]
-    F -- Hợp lệ --> H{Mật khẩu mới == Xác nhận?}
-    H -- Không khớp --> I[Báo lỗi: Mật khẩu xác nhận không trùng khớp]
-    H -- Khớp --> J[Truy vấn lấy SĐT của nhân viên gắn với tài khoản]
-    J --> K{Tài khoản tồn tại?}
-    K -- Không --> L[Báo lỗi: Tên đăng nhập không tồn tại]
-    K -- Có --> M{SĐT nhập vào khớp SĐT hồ sơ?}
-    M -- Không khớp --> N[Báo lỗi: Số điện thoại xác minh không chính xác]
-    M -- Khớp --> O[Tạo Salt ngẫu nhiên mới & Hash mật khẩu]
-    O --> P[Cập nhật MatKhauHash, Salt vào tblTaiKhoan]
-    P --> Q[Ghi Audit Log: Khôi phục mật khẩu thành công]
-    Q --> R[Thông báo thành công & Tự đóng Form]
-```
+## 2. THIẾT KẾ RA SAO? (Cấu trúc giao diện & Phân tầng hệ thống)
+Ô nhập Tên tài khoản cần khôi phục, Ô nhập Số điện thoại hoặc Email xác minh đã đăng ký trong hồ sơ nhân viên, Nút 'Xác Nhận Khôi Phục', Nhãn hiển thị mật khẩu mới.
 
 ---
 
-## 4. CHI TIẾT MÃ NGUỒN & PHƯƠNG THỨC CHÍNH
+## 3. XỬ LÝ RA SAO ĐỂ BIẾN INPUT THÀNH OUTPUT? (Cơ chế hoạt động của Code)
+### A. Dữ liệu đầu vào (Input):
+Tên đăng nhập và Số điện thoại/Email xác minh.
 
-### 4.1. Bảng danh sách phương thức
-| Phương thức | Phạm vi | Chức năng chi tiết |
-|:---|:---|:---|
-| `frmQuenMatKhau_Load` | `private void` | Cấu hình theme nút bấm và nhãn thông báo |
-| `btnDatLaiMatKhau_Click` | `private void` | Thẩm định các trường nhập liệu, kiểm tra đối soát số điện thoại hồ sơ nhân viên và cập nhật mật khẩu băm mới |
-| `btnDong_Click` | `private void` | Đóng form khôi phục mật khẩu |
+### B. Quy trình kiểm tra hợp lệ & Xử lý nghiệp vụ (Validation & Business Logic):
+1. Truy vấn chéo 2 bảng: SELECT tk.TenDangNhap FROM TaiKhoan tk INNER JOIN NhanVien nv ON tk.MaNV = nv.MaNV WHERE tk.TenDangNhap = @User AND nv.DienThoai = @Phone.
+2. Nếu thông tin hoàn toàn trùng khớp: Hệ thống tự động sinh một mật khẩu ngẫu nhiên an toàn (hoặc mật khẩu mặc định 123456), thực hiện băm SHA-256 và cập nhật lại vào CSDL.
+3. Ghi log sự kiện khôi phục mật khẩu vào Audit Log.
 
-### 4.2. Khối mã cập nhật mật khẩu mới
-```csharp
-string salt;
-string hash = SecurityHelper.HashPassword(newPass, out salt);
-
-string sqlUpdate = "UPDATE tblTaiKhoan SET MatKhauHash = @h, Salt = @s WHERE TenDangNhap = @u";
-using (SqlCommand cmd = new SqlCommand(sqlUpdate, Functions.Conn))
-{
-    cmd.Parameters.AddWithValue("@h", hash);
-    cmd.Parameters.AddWithValue("@s", salt);
-    cmd.Parameters.AddWithValue("@u", username);
-    cmd.ExecuteNonQuery();
-}
-Functions.LogAction("Khôi phục mật khẩu", "Tài khoản [" + username + "] đã đặt lại mật khẩu mới thành công");
-```
+### C. Dữ liệu đầu ra (Output):
+Hiển thị thông báo cấp mật khẩu mới thành công, hiển thị mật khẩu tạm thời cho người dùng và yêu cầu người dùng phải đổi mật khẩu ngay sau khi đăng nhập.
 
 ---
-
-## 5. ẢNH CHỤP MINH CHỨNG GIAO DIỆN
-- **Chế độ Sáng (Light Mode)**: `Screenshots/frmQuenMatKhau_Light.png`
-- **Chế độ Tối (Dark Mode)**: `Screenshots/frmQuenMatKhau_Dark.png`
-- **Kiểm soát xác thực (Validation Error)**: `Screenshots/Verified/03_QuenMatKhau_Validation_Error.png`
-
+*Tài liệu kỹ thuật lưu hành nội bộ Nhóm 13 - Học phần Lập trình trực quan.*

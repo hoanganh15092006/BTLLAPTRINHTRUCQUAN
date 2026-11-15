@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Windows.Forms;
-using QLBanMayViTinh.Forms;
+using QLBanMayViTinh.GUI;
 
 namespace QLBanMayViTinh
 {
